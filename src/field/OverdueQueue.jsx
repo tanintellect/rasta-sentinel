@@ -101,7 +101,7 @@ function OverdueQueue({ showToast }) {
       // Log contact attempt
       await db.contactAttempts.add({
         referralEventId: ref.id,
-        patientId: ref.patient.id,
+        patientId: ref.patient?.id || ref.patientId,
         method: 'call',
         attemptedAt: new Date().toISOString(),
         notes: `Patient contacted and agreed to visit in ${agreedDays} days.`
@@ -123,7 +123,7 @@ function OverdueQueue({ showToast }) {
     try {
       await db.contactAttempts.add({
         referralEventId: ref.id,
-        patientId: ref.patient.id,
+        patientId: ref.patient?.id || ref.patientId,
         method: 'call',
         attemptedAt: new Date().toISOString(),
         notes: 'Patient contacted but unable or declined to visit.'

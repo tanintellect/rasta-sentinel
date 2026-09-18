@@ -15,7 +15,19 @@ export default function App() {
   const isDashboard = location.pathname.startsWith('/dashboard');
 
   useEffect(() => {
-    const runMigration = async () => {
+    const initialize = async () => {
+      try {
+        await db.open();
+      } catch (err) {
+        console.warn("DB Open error, recovering with clean schema:", err);
+        try {
+          await db.delete();
+          await db.open();
+        } catch (e2) {
+          console.error("Critical DB open error:", e2);
+        }
+      }
+
       try {
         const patients = await db.patients.toArray();
         const updates = [];
@@ -34,20 +46,20 @@ export default function App() {
       } catch (e) {
         console.error("Migration error:", e);
       }
-    };
 
-    runMigration()
-      .then(() => seedDatabase())
-      .then((didSeed) => {
-        setSeeded(true);
+      try {
+        const didSeed = await seedDatabase();
         if (didSeed) {
           showToast('Demo data loaded');
         }
-      })
-      .catch((err) => {
-        console.error("DB Init error:", err);
+      } catch (err) {
+        console.error("Seed error:", err);
+      } finally {
         setSeeded(true);
-      });
+      }
+    };
+
+    initialize();
   }, []);
 
   function showToast(msg) {
@@ -56,6 +68,7 @@ export default function App() {
   }
 
   async function handleReseed() {
+    showToast('Resetting database...');
     await resetAndReseed();
     showToast('Database reset with fresh demo data');
     window.location.reload();
@@ -99,12 +112,17 @@ export default function App() {
         </div>
       </header>
 
-      {seeded && (
+      {seeded ? (
         <Routes>
           <Route path="/field/*" element={<FieldEntry showToast={showToast} />} />
           <Route path="/dashboard/*" element={<Dashboard />} />
           <Route path="*" element={<Navigate to="/field" replace />} />
         </Routes>
+      ) : (
+        <div style={{ textAlign: 'center', padding: '4rem 1rem', color: 'var(--color-ink-muted)' }}>
+          <div style={{ fontSize: '1.25rem', fontWeight: 600, marginBottom: '0.5rem', color: 'var(--color-ink)' }}>Loading RASTA Sentinel...</div>
+          <div style={{ fontSize: '0.875rem' }}>Preparing local database and demo records</div>
+        </div>
       )}
 
       {toastMsg && <div className="toast">{toastMsg}</div>}
